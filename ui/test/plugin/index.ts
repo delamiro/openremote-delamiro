@@ -1,12 +1,30 @@
+/*
+ * Copyright 2026, OpenRemote Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 import fs from "node:fs";
 import path from "path";
-import rspack, { Configuration } from "@rspack/core";
+import rspack, { type DevServer, type Configuration } from "@rspack/core";
 import { RspackDevServer } from "@rspack/dev-server";
 import HtmlWebpackPlugin from "html-webpack-plugin";
 
-// @ts-expect-error No declaration file available
+// @ts-ignore No declaration file available
 import { getStandardModuleRules } from "@openremote/util";
-import { isURLAvailable } from "playwright-core/lib/utils";
+import { utils } from "playwright-core/lib/coreBundle";
 
 import type { FullConfig } from "playwright/types/testReporter";
 
@@ -14,7 +32,7 @@ import {
   resolveDirs,
   resolveEndpoint,
   populateComponentsFromTests,
-  ImportInfo,
+  type ImportInfo,
   transformIndexFile,
   resolveCtConfig,
 } from "./rspackUtils";
@@ -54,7 +72,7 @@ export function createPlugin() {
       const rspackConfig = await buildBundle(config, configDir);
       if (!rspackConfig) return;
 
-      devServer = new RspackDevServer(rspackConfig.devServer!, rspack(rspackConfig));
+      devServer = new RspackDevServer(rspackConfig.devServer as DevServer, rspack(rspackConfig));
       await devServer.start();
 
       if (!devServer.server) return;
@@ -114,7 +132,7 @@ async function buildBundle(ctConfig: FullConfig, configDir: string): Promise<Con
 
   const protocol = endpoint.https ? "https:" : "http:";
   const url = new URL(`${protocol}//${endpoint.host}:${endpoint.port}`);
-  if (await isURLAvailable(url, true)) {
+  if (await utils.isURLAvailable(url, true)) {
     console.log(`Dev Server already running at ${url.toString()}`);
     process.env.PLAYWRIGHT_TEST_BASE_URL = url.toString();
     return null;

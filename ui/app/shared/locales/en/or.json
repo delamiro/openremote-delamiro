@@ -1,4 +1,5 @@
 {
+  "actions": "Actions",
   "map": "Map",
   "map_plural": "Maps",
   "rule": "Rule",
@@ -101,14 +102,15 @@
   "lengthLessThan": "Array length less than",
   "valueChanges": "Value changes",
   "save": "Save",
+  "update": "Update",
   "create": "Create",
   "close": "Close",
   "active": "Active",
   "deleteRulesets": "Delete rule(s)",
-  "deleteRulesetsConfirm": "Are you sure you want to delete the selected rule(s)? {{ruleNames}}",
+  "deleteRulesetsConfirm": "Are you sure you want to delete the selected rule(s)?",
   "deleteRulesetsFailed": "Failed to delete one or more requested rules",
   "deleteRulesetGroups": "Delete group(s)",
-  "deleteRulesetGroupsConfirm": "Are you sure you want to delete the selected group(s)? {{groupNames}}",
+  "deleteRulesetGroupsConfirm": "Are you sure you want to delete the selected group(s)?",
   "saveRulesetFailed": "Failed to save rule",
   "confirmContinueRulesetModified": "Rule has been modified, discard changes?",
   "rulesLegacyJavaScriptWarning": "JavaScript rules are legacy and can only be viewed or deleted.",
@@ -120,6 +122,7 @@
   "datetime": "Datetime",
   "time": "Time",
   "pickLocation": "Pick a location",
+  "gpsCoordinates": "GPS coordinates",
   "triggerType": "Trigger Type",
   "timeOfDay": "Time of Day",
   "offsetInMinutes": "Offset in minutes",
@@ -140,9 +143,9 @@
   "status": "Status",
   "name": "Name",
   "deleteAssets": "Delete asset(s)",
-  "deleteAssetsConfirm": "Delete asset(s) and all descendant assets?\n- {{assetNames}}",
+  "deleteAssetsConfirm": "Delete asset(s) and all descendant assets?",
   "deleteAssetsFailed": "Failed to delete requested asset(s)",
-  "ok": "OK",
+  "ok": "Ok",
   "cancel": "Cancel",
   "discard": "Discard",
   "createdOn": "Created on",
@@ -160,11 +163,13 @@
   "loading": "Loading...",
   "noResults": "No results found.",
   "noAssetsFound": "No assets found",
+  "brokenReference": "Broken Reference",
   "filterInvite": "Filter with at least 3 characters",
   "location": "Location",
   "longPressSetLoc": "Long press to set location",
   "this": "Current",
   "last": "Last",
+  "next": "Next",
   "60minutes": "60 minutes",
   "hour": "Hour",
   "6hours": "6 hours",
@@ -298,6 +303,7 @@
   "romanian": "Romanian",
   "spanish": "Spanish",
   "ukrainian": "Ukrainian",
+  "czech": "Czech",
   "noRuleSelected": "Please select a rule on the left",
   "anyOfThisType": "Any of this type",
   "notification": "Notification",
@@ -316,6 +322,7 @@
   "linkedUsers": "Linked users",
   "setup": "Setup",
   "selectFile": "Select file",
+  "selectAgent": "Select an agent",
   "file": "File",
   "discoverAssets": "Discover assets",
   "discovering": "Discovering",
@@ -431,7 +438,10 @@
     "limit_sharing_rate": "Limit the rate of how often attribute value updates are shared",
     "limit_sharing_rate_suffix": "minutes interval",
     "assetSyncRulesEnable": "Customize asset synchronization",
-    "assetSyncRulesInput": "Synchronization config"
+    "assetSyncRulesInput": "Synchronization config",
+    "clientSecretHelper": "Must be exactly 36 characters",
+    "saveUnauthorized": "Unauthorized",
+    "saveInvalidInput": "Please double check the inputs"
   },
   "gatewayTunnel": "Gateway tunnels",
   "gatewayTunnels": {
@@ -443,7 +453,7 @@
     "copyAddress": "Copy address",
     "copySuccess": "Copied the tunnel address to your clipboard",
     "id": "ID",
-    "gatewayId": "Gateway ID",
+    "gatewayAsset": "Gateway",
     "type": "Type",
     "target": "Target",
     "targetPort": "Target port",
@@ -470,15 +480,16 @@
   "retryingConnection": "Retrying in {{seconds}} seconds",
   "reconnecting": "Reconnecting",
   "managerError": {
-    "MANAGER_FAILED_TO_LOAD": "Manager failed to load (see console logs)",
-    "AUTH_FAILED": "Auth failed to load (see console logs)",
+    "MANAGER_FAILED_TO_LOAD": "Could not load the app, try again later",
+    "AUTH_FAILED": "Could not sign in, try again later",
     "AUTH_TYPE_UNSUPPORTED": "Requested auth type not supported",
-    "CONSOLE_ERROR": "Console error (see console logs)",
-    "EVENTS_CONNECTION_ERROR": "Event bus connection error (see console logs)",
-    "TRANSLATION_ERROR": "Translations error (see console logs)"
+    "CONSOLE_ERROR": "Could not start the console, try again later",
+    "EVENTS_CONNECTION_ERROR": "Could not connect to the manager, try again later",
+    "TRANSLATION_ERROR": "Could not load the translations, try again later"
   },
   "appError": {
     "noConfig": "No app config provided",
+    "noRealmConfig": "No realm config provided",
     "noReduxStore": "No Redux store provided",
     "noPages": "No pages provided"
   },
@@ -525,6 +536,8 @@
   "editAsset": "Modify",
   "viewAsset": "View",
   "addAsset": "Add asset",
+  "createAsset": "Create asset",
+  "createNewAsset": "Create new asset",
   "parent": "Parent",
   "none": "None",
   "xAxis": "X-axis",
@@ -656,6 +669,8 @@
   "scheduleRuleActivity": "Schedule Rule Activity",
   "scheduleSimulatorActivity": "Simulator Replay Schedule",
   "defaultSimulatorSchedule": "Replay today at {{time}}",
+  "simulatorReplayFormatHelper": "Format: seconds, value — one entry per line",
+  "simulatorReplayInvalidLine": "Invalid entry on line {{line}}, expected: seconds, value",
   "schedule": {
     "count_one": "occurrence",
     "count_other": "occurrences",
@@ -803,9 +818,10 @@
   "savePasswordFailed": "Failed to set the password.",
   "userAlreadyExists": "Error occurred! This user already exists.",
   "realmAlreadyExists": "Realm name already exists",
-  "invalidUsername": "Username must be 3-255 alpha numerical characters",
   "invalidEmail": "Invalid email address",
+  "invalidUrl": "Enter a valid URL, e.g. https://example.com",
   "invalidRealm": "Realm must be 2-255 alpha numerical characters",
+  "invalidCharacters": "Length invalid or invalid characters found",
   "yes": "Yes",
   "no": "No",
   "tag": "Tag",
@@ -823,12 +839,14 @@
     "attributeValueLabel": "Attribute value",
     "assetTypeDoesNotExist": "Filter : Asset type does not exist"
   },
-  "realmDeleteConfirm": "Warning! this will delete everything in this realm, type the realm name '{{realmName}}' to confirm.",
+  "realmDeleteConfirm": "Warning! Realm must contain no assets to allow deletion, this will delete everything else in this realm automatically, type the realm name '{{realmName}}' to confirm.",
   "realmDeleteFailed": "Failed to delete realm",
+  "realmDeleteFailedHasAssets": "Failed to delete realm because it still contains assets",
   "addRule": "Add rule",
   "rulesetStatus": {
     "DEPLOYED": "Successfully deployed",
     "NOSTATUS": "Disabled",
+    "DISABLED": "Disabled",
     "LOOP_ERROR": "Loop error",
     "COMPILATION_ERROR": "Compilation error",
     "EXECUTION_ERROR": "Execution error",
@@ -846,6 +864,7 @@
   "display": "Display",
   "screen": "Screen",
   "uploadFile": "Upload file",
+  "fileUploadFailed": "Failed to upload {{file}}",
   "fileSelected": "File selected",
   "fileSaved": "File saved",
   "thresholds": "Thresholds",
@@ -890,6 +909,7 @@
     "interval.quarter": "15 min",
     "interval.one_hour": "1 hour",
     "saveSuccessful": "Saved dashboard successfully!",
+    "saveConflict": "This dashboard has newer changes; your edits were not saved.",
     "initialName": "New Dashboard",
     "openInNewTab": "Open in new tab",
     "whoCanView": "Who can access the dashboard?",
@@ -933,7 +953,9 @@
     "fill": "Fill",
     "extendData": "Extend latest datapoint",
     "lineColor": "Line color",
-    "barColor": "Bar color"
+    "barColor": "Bar color",
+    "replaceAttribute": "Replace attribute",
+    "attributeAlreadyAdded": "This attribute is already added."
   },
   "south": "South",
   "east": "East",
@@ -957,14 +979,14 @@
     "center": "Center",
     "centerDescription": "The center point where the user will start on when loading the map",
     "logoMobile": "Logo mobile",
-    "realmColors": "Realm colours",
+    "realmColors": "Realm colors",
     "--or-app-color4": "Primary: buttons, actions, and list headers",
     "--or-app-color5": "Borders and lines: tables and separators",
     "--or-app-color6": "Invalid and errors: warning icons and helper text",
-    "--or-app-color1": "Surface: surface colour for dialogs, panels, and headers",
-    "--or-app-color2": "Background: colour behind surface panels",
+    "--or-app-color1": "Surface: surface color for dialogs, panels, and headers",
+    "--or-app-color2": "Background: color behind surface panels",
     "--or-app-color3": "Text: page and panel titles",
-    "--or-app-color8": "Text on primary: text on items with the primary colour",
+    "--or-app-color8": "Text on primary: text on items with the primary color",
     "navigation": "Navigation",
     "navigationDescription": "Primary navigation is shown in the page header, secondary items can be found in the menu on the right.",
     "primaryNavigation": "Primary menu",
@@ -982,6 +1004,7 @@
     "mapSettings": "Map settings",
     "maxZoom": "Maximal zoom",
     "minZoom": "Minimal zoom",
+    "boxZoom": "Box zoom",
     "geoJson": "GeoJSON",
     "geoJsonDescription": "Customize the GeoJSON; add points, lines and polygons to be drawn on the map.",
     "deleteMapCustomization": "Delete map settings",
@@ -1034,7 +1057,17 @@
   "MODE": "Mode",
   "SUM": "Sum",
   "mapPage": {
-    "legendTitle": "Legend"
+    "legendTitle": "Legend",
+    "filterAll": "Show all assets",
+    "filterCustom": "Custom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetBearing": "Reset bearing to north",
+    "searchLocation": "Search location",
+    "searchLocationPlaceholder": "Search location...",
+    "searchNoResults": "No results found",
+    "findMyLocation": "Find my location",
+    "centerOnLocation": "Center on location"
   },
   "alarm": {
     "": "Alarm",
@@ -1043,7 +1076,7 @@
     "inactive_plural": "Inactive alarms",
     "active_plural": "Active alarms",
     "title": "Title",
-    "content": "Description",
+    "content": "Content",
     "severity": "Severity",
     "status": "Status",
     "status_CLOSED": "Closed",
@@ -1086,6 +1119,56 @@
   },
   "expandAll": "Expand all",
   "collapseAll": "Collapse all",
+  "title": "Title",
+  "body": "Body",
+  "content": "Content",
+  "priority": "Priority",
+  "normal": "Normal",
+  "high": "High",
+  "source": "Source",
+  "sent": "Sent",
+  "delivered": "Delivered",
+  "sentOn": "Sent on",
+  "deliveredOn": "Delivered on",
+  "pending": "Pending",
+  "loadingRealmsFailed": "Failed to load realms",
+  "loadingAssetsFailed": "Failed to load assets",
+  "loadingUsersFailed": "Failed to load users",
+  "loadingNotificationFailed": "Failed to load notification",
+  "notification_one": "Notification",
+  "notification_other": "Notifications",
+  "notifications": {
+    "source": "Source",
+    "sources": {
+      "ALL_SOURCES": "All sources",
+      "CLIENT": "Client",
+      "INTERNAL": "Internal",
+      "GLOBAL_RULESET": "Global ruleset",
+      "REALM_RULESET": "Realm ruleset",
+      "ASSET_RULESET": "Asset ruleset"
+    },
+    "types": {
+      "push": "Push",
+      "email": "Email"
+    },
+    "targetTypes": {
+      "USER": "Users",
+      "ASSET": "Users linked to assets",
+      "REALM": "All users in realms"
+    },
+    "targetListLabel": {
+      "USER": "Recipients",
+      "REALM": "Recipients in realms"
+    },
+    "target": "Recipient",
+    "targetType": "Recipient type",
+    "failedToCreateNotification": "Failed to send notification.",
+    "successfullySentNotification": "Successfully sent notification.",
+    "missingFields": "Failed to create notification, missing required fields.",
+    "details": "Notification details",
+    "createNotification": "Send notification",
+    "sendNew": "Send new"
+  },
   "services": "Services",
   "service": {
     "noServiceSelected": "Please select a service on the left",
@@ -1225,6 +1308,9 @@
               },
               "writeValueFilters": {
                 "description": "Similar to valueFilter but will be applied to outgoing values allowing for inverse filtering."
+              },
+              "id": {
+                "label": "Agent ID"
               }
             }
           }
@@ -1252,9 +1338,62 @@
                 }
               }
             }
+          },
+          "modbus": {
+            "ModbusAgentLink": {
+              "unitId": {
+                "label": "Unit ID"
+              }
+            }
           }
         }
       }
+    }
+  },
+  "configurationTemplate": {
+    "import": "Import",
+    "export": "Export",
+    "exportHeading": "Export configuration template",
+    "exportDescription": "Save the configuration items as a template, so you can reproduce the configuration on another instance.",
+    "templateName": "Template name",
+    "selectAttributes": "Select what to include in the template",
+    "selectAll": "Select all",
+    "nothingToExport": "None of the attributes of this asset have configuration items to export",
+    "saveBeforeExport": "Save or revert your changes before exporting",
+    "saveBeforeImport": "Save the asset before importing",
+    "importHeading": "Import configuration template",
+    "selectFileDescription": "Select a JSON file to import attribute configuration data",
+    "noFileSelected": "no file selected",
+    "overwriteWarning": "You are about to import the following attribute configuration data. This will overwrite existing metadata for matched attributes in your current draft.",
+    "matchedAttributes": "Matched attributes",
+    "skippedAttributes": "Attribute name or type not found (these will not be imported)",
+    "back": "Back",
+    "next": "Next",
+    "json": "JSON",
+    "parametersDescription": "Choose which Agent Link parameter values to use",
+    "parametersHeading": "{{type}} parameters",
+    "unknownAgent": "The template's agent does not exist here. Pick another one.",
+    "noAgentOfType": "There is no agent for a {{type}} yet. Add one to continue; this list updates once it exists.",
+    "forbidden": "You are not allowed to import a configuration template into this asset.",
+    "failure": {
+      "INVALID_JSON": "The selected file does not hold valid JSON.",
+      "UNSUPPORTED_VERSION": "The selected file holds an unsupported configuration template version.",
+      "MISSING_REQUIRED_FIELD": "The selected file is missing a required field.",
+      "MALFORMED_ATTRIBUTE_ENTRY": "The selected file holds a malformed attribute entry.",
+      "INVALID_META_ITEM": "The selected file holds a configuration item whose value does not fit its type.",
+      "VALUE_VIOLATES_CONSTRAINTS": "The current value of an attribute does not meet the constraints in the selected file.",
+      "NO_IMPORTABLE_ATTRIBUTES": "None of the attributes in the selected file can be imported into this asset.",
+      "DRAFT_MISMATCH": "This asset has changed since you opened it; refresh it and try again."
+    },
+    "failureLocation": {
+      "attribute": "attribute '{{name}}'",
+      "configurationItem": "configuration item '{{name}}'",
+      "field": "field '{{name}}'",
+      "parameter": "parameter '{{name}}'",
+      "entry_ordinal_one": "{{count}}st entry",
+      "entry_ordinal_two": "{{count}}nd entry",
+      "entry_ordinal_few": "{{count}}rd entry",
+      "entry_ordinal_other": "{{count}}th entry"
     }
   }
 }

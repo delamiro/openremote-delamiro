@@ -1,8 +1,25 @@
+/*
+ * Copyright 2026, OpenRemote Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 import fs from "node:fs";
 import path from "node:path";
 
-import { getUserData } from "playwright/lib/transform/compilationCache";
-import { resolveHook } from "playwright/lib/transform/transform";
+import { cc, transform } from "playwright/lib/common";
 
 import type { PlaywrightTestConfig as BasePlaywrightTestConfig } from "playwright/types/test";
 import type { FullConfig } from "playwright/types/testReporter";
@@ -41,7 +58,7 @@ export async function resolveDirs(configDir: string, use: CtConfig) {
 }
 
 export function resolveEndpoint(use: CtConfig) {
-  const baseURL = new URL(use.baseURL || "http://localhost");
+  const baseURL = new URL(use.baseURL || "http://127.0.0.1");
   return {
     https: baseURL.protocol.startsWith("https:"),
     host: baseURL.hostname,
@@ -60,7 +77,7 @@ export async function populateComponentsFromTests(
   componentRegistry: Map<string, ImportInfo>,
   componentsByImportingFile?: Map<string, string[]>
 ) {
-  const importInfos: Map<string, ImportInfo[]> = await getUserData("playwright-ct-core");
+  const importInfos: Map<string, ImportInfo[]> = await cc.getUserData("playwright-ct-core");
   for (const [file, importList] of importInfos) {
     for (const importInfo of importList) {
       componentRegistry.set(importInfo.id, importInfo);
@@ -68,7 +85,7 @@ export async function populateComponentsFromTests(
     if (componentsByImportingFile) {
       componentsByImportingFile.set(
         file,
-        importList.map((i) => resolveHook(i.filename, i.importSource)).filter(Boolean) as string[]
+        importList.map((i) => transform.resolveHook(i.filename, i.importSource)).filter(Boolean) as string[]
       );
     }
   }
@@ -82,7 +99,7 @@ export function transformIndexFile(
   const lines = [content, "", registerSource];
 
   for (const value of importInfos.values()) {
-    const importPath = resolveHook(value.filename, value.importSource) || value.importSource;
+    const importPath = transform.resolveHook(value.filename, value.importSource) || value.importSource;
     lines.push(
       `const ${value.id} = () => import('${importPath?.replaceAll(path.sep, "/")}').then(mod => mod.${
         value.remoteName || "default"

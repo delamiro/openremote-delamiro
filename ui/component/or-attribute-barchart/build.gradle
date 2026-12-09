@@ -1,20 +1,17 @@
-tasks.register("clean") {
-    doLast {
-        delete "dist"
-        delete "lib"
-    }
+tasks.register('clean', Delete) {
+  delete layout.buildDirectory
 }
 
 tasks.register('npmAnalyze', Exec) {
-    mustRunAfter npmClean
-    dependsOn getYarnInstallTask()
-    commandLine npmCommand("yarn"), "run", "analyze"
+  mustRunAfter npmClean
+  dependsOn getYarnInstallTask()
+  commandLine npmCommand("yarn"), "run", "analyze"
 }
 
 tasks.register("prepareUi") {
-    dependsOn clean, npmPrepare
+  dependsOn clean, npmPrepare
 }
 
 tasks.register("publishUi") {
-    dependsOn clean, npmPublish
+  dependsOn clean, npmPublish
 }

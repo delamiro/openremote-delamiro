@@ -107,10 +107,10 @@
   "active": "Aktywny",
   "update": "Aktualizuj",
   "deleteRulesets": "Usuń regułę/reguły",
-  "deleteRulesetsConfirm": "Czy na pewno chcesz usunąć wybrane reguły? {{ruleNames}}",
+  "deleteRulesetsConfirm": "Czy na pewno chcesz usunąć wybrane reguły?",
   "deleteRulesetsFailed": "Nie udało się usunąć jednej lub więcej żądanych reguł",
   "deleteRulesetGroups": "Usuń grupę/grupy",
-  "deleteRulesetGroupsConfirm": "Czy na pewno chcesz usunąć wybrane grupy? {{groupNames}}",
+  "deleteRulesetGroupsConfirm": "Czy na pewno chcesz usunąć wybrane grupy?",
   "saveRulesetFailed": "Nie udało się zapisać reguły",
   "confirmContinueRulesetModified": "Reguła została zmodyfikowana, odrzucić zmiany?",
   "when": "Kiedy",
@@ -139,7 +139,7 @@
   "status": "Status",
   "name": "Nazwa",
   "deleteAssets": "Usuń zasób / zasoby",
-  "deleteAssetsConfirm": "Usunąć zasób / zasoby i wszystkie podrzędne zasoby?\n- {{assetNames}}",
+  "deleteAssetsConfirm": "Usunąć zasób / zasoby i wszystkie podrzędne zasoby?",
   "deleteAssetsFailed": "Nie udało się usunąć żądanego zasobu/zasobów",
   "ok": "OK",
   "cancel": "Anuluj",
@@ -164,6 +164,7 @@
   "longPressSetLoc": "Przytrzymaj, aby ustawić lokalizację",
   "this": "Bieżący",
   "last": "Ostatni",
+  "next": "Następny",
   "60minutes": "60 minut",
   "hour": "Godzina",
   "6hours": "6 godzin",
@@ -297,6 +298,7 @@
   "romanian": "Rumuński",
   "spanish": "Hiszpański",
   "ukrainian": "Ukraiński",
+  "czech": "Czeski",
   "noRuleSelected": "Proszę wybrać regułę z lewej strony",
   "anyOfThisType": "Dowolny tego typu",
   "notification": "Powiadomienie",
@@ -440,7 +442,7 @@
     "copyAddress": "Kopiuj adres",
     "copySuccess": "Adres połączenie skopiowano do schowka",
     "id": "ID",
-    "gatewayId": "ID bramki",
+    "gatewayAsset": "Bramka",
     "type": "Typ",
     "target": "Cel",
     "targetPort": "Port docelowy",
@@ -1082,7 +1084,6 @@
   "savePasswordFailed": "Nie udało się ustawić hasła.",
   "userAlreadyExists": "Użytkownik o tej nazwie już istnieje.",
   "realmAlreadyExists": "Obszar o tej nazwie już istnieje.",
-  "invalidUsername": "Nazwa użytkownika musi zawierać od 3 do 255 znaków alfanumerycznych",
   "invalidEmail": "Nieprawidłowy adres e-mail",
   "yes": "Tak",
   "no": "Nie",
@@ -1101,12 +1102,13 @@
     "attributeValueLabel": "Wartość atrybutu",
     "assetTypeDoesNotExist": "Filtr: typ zasobu nie istnieje"
   },
-  "realmDeleteConfirm": "Uwaga! Spowoduje to usunięcie wszystkich danych w tym obszarze. Wpisz nazwę obszaru '{{realmName}}', aby potwierdzić.",
+  "realmDeleteConfirm": "Uwaga! Obszar nie może zawierać żadnych zasobów, aby można go było usunąć. Spowoduje to automatyczne usunięcie wszystkich pozostałych elementów w tym obszarze, wpisz nazwę obszaru '{{realmName}}', aby potwierdzić.",
   "realmDeleteFailed": "Nie udało się usunąć obszaru",
   "addRule": "Dodaj regułę",
   "rulesetStatus": {
     "DEPLOYED": "Wdrożono pomyślnie",
     "NOSTATUS": "Wyłączony",
+    "DISABLED": "Wyłączony",
     "LOOP_ERROR": "Błąd pętli",
     "COMPILATION_ERROR": "Błąd kompilacji",
     "EXECUTION_ERROR": "Błąd wykonania",
@@ -1503,6 +1505,9 @@
               },
               "writeValueFilters": {
                 "description": "Podobnie jak valueFilter, ale stosowany do wartości wychodzących - umożliwia odwrotne filtrowanie."
+              },
+              "id": {
+                "label": ""
               }
             }
           }
@@ -1528,6 +1533,13 @@
                 "recurrence": {
                   "description": "Harmonogram powtarzania jest zgodny z formatem RFC 5545 RRULE."
                 }
+              }
+            }
+          },
+          "modbus": {
+            "ModbusAgentLink": {
+              "unitId": {
+                "label": ""
               }
             }
           }

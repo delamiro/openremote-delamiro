@@ -1,60 +1,103 @@
-import { BasePage, Locator, Page, Shared, expect } from "@openremote/test";
-import { Manager } from "../manager";
-import permissions from "../data/permissions";
-import { UserModel } from "../../../src/pages/page-users";
+/*
+ * Copyright 2026, OpenRemote Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+import { type BasePage, type Locator, type Page, type Shared, expect } from "@openremote/test";
+import type { Manager } from "../manager";
 
 export class UsersPage implements BasePage {
-  constructor(private readonly page: Page, private readonly shared: Shared, private readonly manager: Manager) {}
+  private _allRoles?: string[];
+
+  constructor(
+    private readonly page: Page,
+    private readonly shared: Shared,
+    private readonly manager: Manager
+  ) {}
 
   async goto() {
     this.manager.navigateToMenuItem("Users");
   }
 
   async gotoUserCreation(realm: string, type: "serviceuser" | "regular") {
-      return this.page.goto(this.manager.getAppUrl(realm) + `#/users/new/${type}`);
+    return this.page.goto(this.manager.getAppUrl(realm) + `#/users/new/${type}`);
   }
 
   /**
-   * Get permission locator by name.
-   * @param permission The permission name
+   * Get role checkbox locator by name.
+   * @param role The role name
    */
-  getPermission(permission: string): Locator {
-    return this.page.getByRole("checkbox", { name: permission });
+  getRole(role: string): Locator {
+    return this.page.getByRole("checkbox", { name: role });
   }
 
   /**
-   * Toggle roles when configuring a user.
-   * @param roles The roles to toggle
+   * Toggle composite roles when configuring a user. These select the roles asserted by
+   * {@link toHaveRoles}, they are not roles in their own right.
+   * @param composites The composite roles to toggle
    */
-  async toggleUserRoles(...roles: string[]) {
+  async toggleCompositeRoles(...composites: string[]) {
     const roleSelector = this.page.locator("or-vaadin-multi-select-combo-box", { hasText: "Manager roles" });
     await roleSelector.click();
-    for (const role of roles) {
-      await this.page.getByRole("option", {name: role}).click();
+    for (const composite of composites) {
+      await this.page.getByRole("option", { name: composite }).click();
     }
     await roleSelector.locator("#toggleButton").click();
   }
 
   /**
-   * Assert selected permissions.
-   * @param perms The permissions expected to be checked
+   * Every role the current realm offers, read from the manager so that a role added to the backend
+   * is asserted without this fixture being updated. Composite roles are excluded; they select
+   * roles rather than being one.
    */
-  async toHavePermissions(...perms: string[]) {
-    for (const permisison of perms) {
-      await expect(this.getPermission(permisison)).toBeChecked();
-      await expect(this.getPermission(permisison)).toBeDisabled();
+  private async getAllRoles(): Promise<string[]> {
+    if (!this._allRoles) {
+      const realm = await this.manager.getDisplayRealm();
+      const roles = (await this.manager.getClientRoles(realm)) ?? [];
+      expect(roles, `client roles of realm "${realm}"`).not.toHaveLength(0);
+      this._allRoles = roles.filter((role) => !role.composite).map((role) => role.name!);
     }
-    for (const permisison of permissions.filter((p) => !perms.includes(p))) {
-      await expect(this.getPermission(permisison)).not.toBeChecked();
-      await expect(this.getPermission(permisison)).not.toBeDisabled();
+    return this._allRoles;
+  }
+
+  /**
+   * Assert selected roles, and that every other role is unselected.
+   * @param roles The roles expected to be checked
+   */
+  async toHaveRoles(...roles: string[]) {
+    for (const role of roles) {
+      await expect(this.getRole(role)).toBeChecked();
+      await expect(this.getRole(role)).toBeDisabled();
     }
+    const all = await this.getAllRoles();
+    for (const role of all.filter((r) => !roles.includes(r))) {
+      await expect(this.getRole(role)).not.toBeChecked();
+      await expect(this.getRole(role)).not.toBeDisabled();
+    }
+  }
+
+  /** Assert that every role the realm offers is selected. */
+  async toHaveAllRoles() {
+    await this.toHaveRoles(...(await this.getAllRoles()));
   }
 
   /**
    * Create a user with read and write access for the current realm.
    *
-   * Internally checks whether the permissions are correctly set and
-   * registers the user for cleanup.
+   * Internally checks whether the roles are correctly set.
    *
    * @param username The users' username
    * @param password The users' password
@@ -66,17 +109,14 @@ export class UsersPage implements BasePage {
       .filter({ hasText: "Regular users" })
       .getByRole("button", { name: "Add User" })
       .click();
-    await this.page.getByLabel("Username", {exact: true}).fill(username);
-    await this.page.getByLabel("Password", {exact: true}).fill(password);
-    await this.page.getByLabel("Repeat password", {exact: true}).fill(password);
+    await this.page.getByLabel("Username", { exact: true }).fill(username);
+    await this.page.getByLabel("Password", { exact: true }).fill(password);
+    await this.page.getByLabel("Repeat password", { exact: true }).fill(password);
     if (tag) {
-        await this.page.getByLabel("Tag", {exact: true}).fill(tag);
+      await this.page.getByLabel("Tag", { exact: true }).fill(tag);
     }
-    await this.toggleUserRoles("Read", "Write");
-    await this.toHavePermissions(...permissions);
-    await this.shared.interceptResponse<UserModel>(`user/${this.manager.realm}/users`, (user) => {
-      if (user) this.manager.user = user;
-    });
+    await this.toggleCompositeRoles("Read", "Write");
+    await this.toHaveAllRoles();
     await this.page.getByRole("button", { name: "Create" }).click();
   }
 
@@ -96,11 +136,8 @@ export class UsersPage implements BasePage {
     if (tag) {
       await this.page.getByLabel("Tag").fill(tag);
     }
-    await this.toggleUserRoles("Read", "Write");
-    await this.toHavePermissions(...permissions);
-    await this.shared.interceptResponse<UserModel>(`user/${this.manager.realm}/users`, (user) => {
-      if (user) this.manager.user = user;
-    });
+    await this.toggleCompositeRoles("Read", "Write");
+    await this.toHaveAllRoles();
     await this.page.getByRole("button", { name: "Create" }).click();
   }
 

@@ -1,16 +1,32 @@
-import { ResourceType } from "maplibre-gl";
-
+/*
+ * Copyright 2026, OpenRemote Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 export function isMapboxURL(url: string) {
   return url.indexOf("mapbox:") === 0;
 }
 
-export function transformMapboxUrl(url: string, accessToken: string, resourceType?: ResourceType) {
+export function transformMapboxUrl(url: string, accessToken: string, resourceType?: string) {
   if (url.indexOf("/styles/") > -1 && url.indexOf("/sprite") === -1)
     return { url: normalizeStyleURL(url, accessToken) };
   if (url.indexOf("/sprites/") > -1) return { url: normalizeSpriteURL(url, accessToken) };
   if (url.indexOf("/fonts/") > -1) return { url: normalizeGlyphsURL(url, accessToken) };
   if (url.indexOf("/v4/") > -1) return { url: normalizeSourceURL(url, accessToken) };
-  if (resourceType === ResourceType.Source) return { url: normalizeSourceURL(url, accessToken) };
+  if (resourceType === "Source") return { url: normalizeSourceURL(url, accessToken) };
 }
 
 function parseUrl(url: string) {

@@ -23,8 +23,8 @@
 #
 # ---------------------------------------------------------------------------------------------------------------------
 
-AWSTemplateFormatVersion: '2010-09-09'
-Description: 'AWS Linux 2, docker compose, nfs support, cron support, cloud watch logging, route53 updating'
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "AWS Linux 2, docker compose, nfs support, cron support, cloud watch logging, route53 updating"
 Parameters:
   Host:
     Description: FQDN for host
@@ -49,8 +49,8 @@ Parameters:
     Default: ""
   ImageAMI:
     Description: AMI ID
-    Type: 'AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>'
-    Default: '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64'
+    Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>"
+    Default: "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
   InstanceType:
     Description: EC2 instance type (don't change it unless you know what you are doing)
     Type: String
@@ -166,53 +166,53 @@ Resources:
           Value: !Ref Host
       SecurityGroupIngress:
         - IpProtocol: tcp
-          FromPort: '80'
-          ToPort: '80'
+          FromPort: "80"
+          ToPort: "80"
           CidrIp: 0.0.0.0/0
           Description: HTTP
         - IpProtocol: tcp
-          FromPort: '443'
-          ToPort: '443'
+          FromPort: "443"
+          ToPort: "443"
           CidrIp: 0.0.0.0/0
           Description: HTTPS
         - IpProtocol: tcp
-          FromPort: '80'
-          ToPort: '80'
+          FromPort: "80"
+          ToPort: "80"
           CidrIpv6: ::/0
           Description: HTTP
         - IpProtocol: tcp
-          FromPort: '443'
-          ToPort: '443'
+          FromPort: "443"
+          ToPort: "443"
           CidrIpv6: ::/0
           Description: HTTPS
         - IpProtocol: tcp
-          FromPort: '8883'
-          ToPort: '8883'
+          FromPort: "8883"
+          ToPort: "8883"
           CidrIp: 0.0.0.0/0
           Description: MQTT
         - IpProtocol: tcp
-          FromPort: '8883'
-          ToPort: '8883'
+          FromPort: "8883"
+          ToPort: "8883"
           CidrIpv6: ::/0
           Description: MQTT
         - IpProtocol: udp
-          FromPort: '161'
-          ToPort: '162'
+          FromPort: "161"
+          ToPort: "162"
           CidrIp: 0.0.0.0/0
           Description: SNMP
         - IpProtocol: udp
-          FromPort: '161'
-          ToPort: '162'
+          FromPort: "161"
+          ToPort: "162"
           CidrIpv6: ::/0
           Description: SNMP
         - IpProtocol: icmp
-          FromPort: '8'
-          ToPort: '-1'
+          FromPort: "8"
+          ToPort: "-1"
           CidrIp: 0.0.0.0/0
           Description: Ping
         - IpProtocol: icmpv6
-          FromPort: '-1'
-          ToPort: '-1'
+          FromPort: "-1"
+          ToPort: "-1"
           CidrIpv6: ::/0
           Description: Ping
 
@@ -235,6 +235,7 @@ Resources:
             - env_vars
             - dns_updater
             - s3_backup_service
+            - docker_metrics_service
             - deployment_local_dir
             - daily_cleanup
 
@@ -246,13 +247,12 @@ Resources:
                   echo "Swapfile already exists"
                   exit 0
                 fi
-                
+
                 dd if=/dev/zero of=/swapfile bs=128M count=16
                 chmod 600 /swapfile
                 mkswap /swapfile
                 swapon /swapfile
                 echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
-
 
         cloudwatch_config:
           files:
@@ -262,7 +262,7 @@ Resources:
                 - |
                   {
                     "agent":{
-                      "metrics_collection_interval": 300
+                      "metrics_collection_interval": 900
                     },
                     "metrics": {
                       "append_dimensions": {
@@ -271,9 +271,8 @@ Resources:
                       "metrics_collected": {
                         "mem": {
                           "measurement": [
-                            "mem_used_percent"
-                          ],
-                          "metrics_collection_interval": 900
+                            "used_percent"
+                          ]
                         },
                         "disk": {
                           "drop_device": true,
@@ -283,8 +282,7 @@ Resources:
                           "resources": [
                             "/",
                             "/var/lib/docker/volumes"
-                          ],
-                          "metrics_collection_interval": 900
+                          ]
                         }
                       }
                     },
@@ -320,7 +318,23 @@ Resources:
                               "haproxy_server_status": "Count",
                               "haproxy_server_http_responses_total": "Count",
                               "haproxy_server_max_session_rate": "Count/Second",
-                              "haproxy_server_total_time_average_seconds": "Seconds"
+                              "haproxy_server_total_time_average_seconds": "Seconds",
+                              "pg_connections_used": "Count",
+                              "pg_connections_free": "Count",
+                              "pg_long_running_queries_count": "Count",
+                              "pg_cache_hit_percentage": "Percent",
+                              "pg_datapoint_chunks_needing_compression": "Count",
+                              "pg_datapoint_uncompressed_blks_hit_total": "Count",
+                              "pg_datapoint_uncompressed_blks_read_total": "Count",
+                              "pg_datapoint_compressed_rowstore_size": "Megabytes",
+                              "pg_wal_total": "Megabytes",
+                              "pg_wal_records_total": "Count",
+                              "pg_wal_fpi_total": "Count",
+                              "pg_datapoint_chunk_memory_ratio": "Count",
+                              "pg_timescale_job_total_failures_total": "Count",
+                              "pg_dead_tuple_percent": "Percent",
+                              "pg_table_bloat_count": "Count",
+                              "pg_index_bloat_count": "Count"
                             },
                             "metric_declaration": [
                               {
@@ -339,6 +353,67 @@ Resources:
                                   "^or_provisioning_seconds_count$",
                                   "^or_provisioning_seconds_sum$",
                                   "^or_provisioning_seconds_max$"
+                                ]
+                              },
+                              {
+                                "source_labels": [ "job" ],
+                                "label_matcher": "^query-exporter$",
+                                "dimensions": [
+                                  [ "InstanceName" ]
+                                ],
+                                "metric_selectors": [
+                                  "^pg_connections_used$",
+                                  "^pg_connections_free$",
+                                  "^pg_long_running_queries_count$",
+                                  "^pg_table_bloat_count$",
+                                  "^pg_index_bloat_count$",
+                                  "^pg_wal_total$",
+                                  "^pg_wal_records_total$",
+                                  "^pg_wal_fpi_total$"
+                                ]
+                              },
+                              {
+                                "source_labels": [ "job" ],
+                                "label_matcher": "^query-exporter$",
+                                "dimensions": [
+                                  [ "InstanceName", "table_name" ]
+                                ],
+                                "metric_selectors": [
+                                  "^pg_dead_tuple_percent$"
+                                ]
+                              },
+                              {
+                                "source_labels": [ "job" ],
+                                "label_matcher": "^query-exporter$",
+                                "dimensions": [
+                                  [ "InstanceName", "job_id", "proc_name" ]
+                                ],
+                                "metric_selectors": [
+                                  "^pg_timescale_job_total_failures_total$"
+                                ]
+                              },
+                              {
+                                "source_labels": [ "job" ],
+                                "label_matcher": "^query-exporter-hourly$",
+                                "dimensions": [
+                                  [ "InstanceName" ]
+                                ],
+                                "metric_selectors": [
+                                  "^pg_cache_hit_percentage$",
+                                  "^pg_datapoint_uncompressed_blks_hit_total$",
+                                  "^pg_datapoint_uncompressed_blks_read_total$"
+                                ]
+                              },
+                              {
+                                "source_labels": [ "job" ],
+                                "label_matcher": "^query-exporter-daily$",
+                                "dimensions": [
+                                  [ "InstanceName" ]
+                                ],
+                                "metric_selectors": [
+                                  "^pg_datapoint_chunks_needing_compression$",
+                                  "^pg_datapoint_chunk_memory_ratio$",
+                                  "^pg_datapoint_compressed_rowstore_size$"
                                 ]
                               },
                               {
@@ -413,7 +488,7 @@ Resources:
                       }
                     }
                   }
-                - '{}'
+                - "{}"
             "/opt/aws/amazon-cloudwatch-agent/var/prometheus.yaml":
               content: !If
                 - MetricsEnabled
@@ -427,7 +502,7 @@ Resources:
                       sample_limit: 10000
                       static_configs:
                         - targets:
-                            - localhost:8404
+                            - 127.0.0.1:8404
                         - labels:
                             InstanceName: '${Host}' # DOESN'T WORK https://github.com/aws/amazon-cloudwatch-agent/issues/751
                       metric_relabel_configs:
@@ -439,18 +514,72 @@ Resources:
                           regex: '(.*)'
                           replacement: '${Host}'
                           target_label: InstanceName
-                  
+
                     - job_name: manager
                       sample_limit: 10000
                       static_configs:
                         - targets:
-                            - localhost:8405
+                            - 127.0.0.1:8405
                         - labels:
                             InstanceName: '${Host}' # DOESN'T WORK https://github.com/aws/amazon-cloudwatch-agent/issues/751
                       metric_relabel_configs:
                         - action: keep
                           source_labels: [__name__,name]
                           regex: '(or_rules_.*|or_attributes.*|or.provisioning.*|executor_pool_(core|size).*;ContainerExecutor|executor_seconds_count;ContainerExecutor|executor_seconds_sum;ContainerExecutor|artemis_message_count.*|artemis_messages_added.*)'
+                        - action: replace # THIS IS A WORKAROUND FOR BROKEN LABELS ABOVE
+                          source_labels: [ InstanceName ]
+                          regex: '(.*)'
+                          replacement: '${Host}'
+                          target_label: InstanceName
+
+                    - job_name: query-exporter
+                      sample_limit: 10000
+                      scrape_interval: 5m
+                      static_configs:
+                        - targets:
+                            - localhost:8406
+                        - labels:
+                            InstanceName: '${Host}' # DOESN'T WORK https://github.com/aws/amazon-cloudwatch-agent/issues/751
+                      metric_relabel_configs:
+                        - action: keep
+                          source_labels: [__name__]
+                          regex: '(pg_connections_used|pg_connections_free|pg_long_running_queries_count|pg_table_bloat_count|pg_index_bloat_count|pg_dead_tuple_percent|pg_timescale_job_total_failures_total|pg_wal_total|pg_wal_records_total|pg_wal_fpi_total)'
+                        - action: replace # THIS IS A WORKAROUND FOR BROKEN LABELS ABOVE
+                          source_labels: [ InstanceName ]
+                          regex: '(.*)'
+                          replacement: '${Host}'
+                          target_label: InstanceName
+
+                    - job_name: query-exporter-hourly
+                      sample_limit: 10000
+                      scrape_interval: 1h
+                      static_configs:
+                        - targets:
+                            - localhost:8406
+                        - labels:
+                            InstanceName: '${Host}' # DOESN'T WORK https://github.com/aws/amazon-cloudwatch-agent/issues/751
+                      metric_relabel_configs:
+                        - action: keep
+                          source_labels: [__name__]
+                          regex: '(pg_cache_hit_percentage|pg_datapoint_uncompressed_blks_hit_total|pg_datapoint_uncompressed_blks_read_total)'
+                        - action: replace # THIS IS A WORKAROUND FOR BROKEN LABELS ABOVE
+                          source_labels: [ InstanceName ]
+                          regex: '(.*)'
+                          replacement: '${Host}'
+                          target_label: InstanceName
+
+                    - job_name: query-exporter-daily
+                      sample_limit: 10000
+                      scrape_interval: 1d
+                      static_configs:
+                        - targets:
+                            - localhost:8406
+                        - labels:
+                            InstanceName: '${Host}' # DOESN'T WORK https://github.com/aws/amazon-cloudwatch-agent/issues/751
+                      metric_relabel_configs:
+                        - action: keep
+                          source_labels: [__name__]
+                          regex: '(pg_datapoint_chunks_needing_compression|pg_datapoint_chunk_memory_ratio|pg_datapoint_compressed_rowstore_size)'
                         - action: replace # THIS IS A WORKAROUND FOR BROKEN LABELS ABOVE
                           source_labels: [ InstanceName ]
                           regex: '(.*)'
@@ -465,7 +594,6 @@ Resources:
                 journalctl --vacuum-time=7d
             "/etc/cron.d/cleanup":
               content: |
-                #!/bin/bash
                 0 3 * * * root /usr/local/bin/daily-cleanup
           commands:
             01_chmod:
@@ -476,7 +604,7 @@ Resources:
           commands:
             01_create_dir:
               command: |
-                mkdir /deployment.local
+                mkdir -p /deployment.local
                 chown ec2-user:ec2-user /deployment.local
 
         s3_backup_service:
@@ -484,19 +612,19 @@ Resources:
             "/usr/local/bin/s3-backup":
               content: !Sub |
                 #!/bin/bash
-                
+
                 # ------------------------------------------------------------------------------------------------------
                 #
-                # Script for synchronising files in /deployment.local/backup with S3 bucket with same name as this host
+                # Script for synchronizing files in /deployment.local/backup with S3 bucket with same name as this host
                 #
                 # ------------------------------------------------------------------------------------------------------
 
                 BUCKET=$(aws s3api list-buckets --query "Buckets[?Name=='${Host}'].Name" --output text)
-                
+
                 if [ -z "$BUCKET" ] || [ ! -d "/deployment.local/backup" ]; then
                   exit 0
                 fi
-                
+
                 aws s3 sync /deployment.local/backup s3://${Host}/backup
 
             "/lib/systemd/system/s3-backup.service":
@@ -517,11 +645,11 @@ Resources:
                 [Unit]
                 Description=Daily S3 backup timer
                 Requires=s3-backup.service
-                
+
                 [Timer]
                 Unit=s3-backup.service
                 OnCalendar=*-*-* 05:00:00
-                
+
                 [Install]
                 WantedBy=timers.target
 
@@ -535,6 +663,140 @@ Resources:
                 systemctl start s3-backup.service
                 systemctl enable s3-backup.timer
 
+        docker_metrics_service:
+          files:
+            "/usr/local/bin/push-docker-metrics":
+              content: !Sub |
+                #!/bin/bash
+                set -euo pipefail
+
+                # ------------------------------------------------------------------------------------------------------
+                #
+                # Script for pushing Docker container memory metrics to CloudWatch:
+                #  - ContainerMemoryPercent (per container) and MaxContainerMemoryPercent: anonymous memory as a
+                #    percentage of the container memory limit. docker stats is not used as it includes active page cache
+                #    and shared memory, which for PostgreSQL sits close to the limit by design (shared_buffers plus
+                #    cached data files) and is reclaimable. Containers without a memory limit are skipped.
+                #  - ContainerOomKills: processes killed by the OOM killer inside a container since the last run.
+                #  - ContainerRestarts: container restarts since the last run. An OOM kill of a container's main process
+                #    (e.g. a JVM) restarts the container and resets its cgroup counters, so it is reported here instead.
+                #
+                # ------------------------------------------------------------------------------------------------------
+
+                NAMESPACE="Custom/Docker"
+                # Counters from the previous run, one "<container id> <oom kills> <restart count>" line per container
+                STATE_FILE=/run/docker-metrics/counters
+                mkdir -p "$(dirname "$STATE_FILE")"
+                touch "$STATE_FILE"
+
+                METRIC_DATA=""
+                SEP=""
+                NEW_STATE=""
+                MAX_PCT=""
+                OOM_KILLS=0
+                RESTARTS=0
+
+                # add_metric <name> <value> <unit> [container name]
+                add_metric() {
+                  local DIMENSIONS='{"Name":"InstanceName","Value":"${Host}"}'
+                  if [ $# -gt 3 ]; then
+                    DIMENSIONS="$DIMENSIONS,{\"Name\":\"Container\",\"Value\":\"$4\"}"
+                  fi
+                  METRIC_DATA="$METRIC_DATA$SEP{\"MetricName\":\"$1\",\"Value\":$2,\"Unit\":\"$3\",\"Dimensions\":[$DIMENSIONS]}"
+                  SEP=","
+                }
+
+                while read -r ID NAME RESTART_COUNT; do
+                  CGROUP=/sys/fs/cgroup/system.slice/docker-$ID.scope
+                  [ -d "$CGROUP" ] || CGROUP=/sys/fs/cgroup/docker/$ID
+                  OOM_KILL=""
+
+                  # The cgroup only exists while the container is running
+                  if [ -f "$CGROUP/memory.stat" ]; then
+                    OOM_KILL=$(awk '$1 == "oom_kill" {print $2}' "$CGROUP/memory.events" 2>/dev/null || true)
+                    LIMIT=$(cat "$CGROUP/memory.max" 2>/dev/null || echo max)
+                    ANON=$(awk '$1 == "anon" {print $2}' "$CGROUP/memory.stat" 2>/dev/null || true)
+                    if [ "$LIMIT" != "max" ] && [ -n "$ANON" ]; then
+                      PCT=$(awk -v a="$ANON" -v m="$LIMIT" 'BEGIN {printf "%.1f", 100 * a / m}')
+                      add_metric ContainerMemoryPercent "$PCT" Percent "$NAME"
+                      if [ -z "$MAX_PCT" ] || awk -v a="$PCT" -v b="$MAX_PCT" 'BEGIN {exit !(a > b)}'; then
+                        MAX_PCT=$PCT
+                      fi
+                    fi
+                  fi
+                  [ -n "$OOM_KILL" ] || OOM_KILL=0
+
+                  # A container seen for the first time is the baseline; a counter lower than last time has been reset
+                  # (the cgroup is recreated on restart), so all of its current value is new
+                  read -r PREV_OOM_KILL PREV_RESTART_COUNT <<< "$(awk -v id="$ID" '$1 == id {print $2, $3}' "$STATE_FILE")" || true
+                  [ -n "$PREV_OOM_KILL" ] || PREV_OOM_KILL=$OOM_KILL
+                  [ -n "$PREV_RESTART_COUNT" ] || PREV_RESTART_COUNT=$RESTART_COUNT
+                  if [ "$OOM_KILL" -ge "$PREV_OOM_KILL" ]; then
+                    OOM_KILLS=$((OOM_KILLS + OOM_KILL - PREV_OOM_KILL))
+                  else
+                    OOM_KILLS=$((OOM_KILLS + OOM_KILL))
+                  fi
+                  if [ "$RESTART_COUNT" -ge "$PREV_RESTART_COUNT" ]; then
+                    RESTARTS=$((RESTARTS + RESTART_COUNT - PREV_RESTART_COUNT))
+                  fi
+
+                  NEW_STATE="$NEW_STATE$ID $OOM_KILL $RESTART_COUNT"$'\n'
+                done < <(docker ps -aq --no-trunc | xargs -r docker inspect --format '{{.Id}} {{.Name}} {{.RestartCount}}' | sed 's# /# #')
+
+                [ -z "$MAX_PCT" ] || add_metric MaxContainerMemoryPercent "$MAX_PCT" Percent
+                add_metric ContainerOomKills "$OOM_KILLS" Count
+                add_metric ContainerRestarts "$RESTARTS" Count
+
+                aws cloudwatch put-metric-data \
+                  --region "${AWS::Region}" \
+                  --namespace "$NAMESPACE" \
+                  --metric-data "[$METRIC_DATA]"
+
+                # Only record the counters once they have been published, so a failed push is reported on the next run
+                printf '%s' "$NEW_STATE" > "$STATE_FILE"
+
+            "/lib/systemd/system/docker-metrics.service":
+              content: |
+                [Unit]
+                Description=Push Docker container memory metrics to CloudWatch
+                Wants=docker-metrics.timer
+                After=docker.service
+
+                [Service]
+                Type=oneshot
+                ExecStart=/usr/local/bin/push-docker-metrics
+
+                [Install]
+                WantedBy=multi-user.target
+
+            "/lib/systemd/system/docker-metrics.timer":
+              content: |
+                [Unit]
+                Description=Run Docker CloudWatch metrics push every minute
+                Requires=docker-metrics.service
+
+                [Timer]
+                Unit=docker-metrics.service
+                OnBootSec=1min
+                OnUnitActiveSec=1min
+                AccuracySec=5s
+
+                [Install]
+                WantedBy=timers.target
+
+          commands:
+            01_init_service:
+              command: !If
+                - MetricsEnabled
+                - |
+                  chmod +x /usr/local/bin/push-docker-metrics
+                  systemctl daemon-reload
+                  systemctl enable --now docker-metrics.timer
+                - |
+                  chmod +x /usr/local/bin/push-docker-metrics
+                  systemctl daemon-reload
+                  systemctl disable --now docker-metrics.timer || true
+
         dns_updater:
           packages:
             yum:
@@ -543,31 +805,31 @@ Resources:
             "/usr/local/bin/dns-updater":
               content: !Sub |
                 #!/bin/bash
-                
+
                 # -------------------------------------------------------------------------------------------
                 #
                 # Script for updating the A record for this host on restarts
                 #
                 # -------------------------------------------------------------------------------------------
-                
+
                 if [ -z "${DNSHostedZoneName}" ]; then
                   echo "No DNS Hosted Zone provided so not updating DNS A record"
                   exit 0
                 fi
-                
+
                 echo "Running DNS record update"
                 PUBLIC_IPV4=$(curl v4.ident.me 2>/dev/null)
                 PUBLIC_IPV6=$(curl v6.ident.me 2>/dev/null)
-                
+
                 if [ -n "${DNSHostedZoneRoleArn}" ]; then
                   echo "Assuming role '${DNSHostedZoneRoleArn}' for DNS A record update"
-                  # Assume DNS role in TLD account 
+                  # Assume DNS role in TLD account
                   CREDENTIALS=$(aws sts assume-role --role-arn ${DNSHostedZoneRoleArn} --role-session-name ${Host}-dns)
                   if [ $? -ne 0 ]; then
                     echo "Failed to get assume role credentials"
                     exit 1
                   fi
-                
+
                   export AWS_ACCESS_KEY_ID=`echo $CREDENTIALS | jq -r '.Credentials.AccessKeyId'`
                   export AWS_SECRET_ACCESS_KEY=`echo $CREDENTIALS | jq -r '.Credentials.SecretAccessKey'`
                   export AWS_SESSION_TOKEN=`echo $CREDENTIALS | jq -r '.Credentials.SessionToken'`
@@ -575,7 +837,7 @@ Resources:
 
                 # Find hosted zone ID
                 HOSTED_ZONE_ID=$(aws route53 list-hosted-zones --query "HostedZones[?Name=='${DNSHostedZoneName}.'].Id" --output text)
-                
+
                 if [ $? -ne 0 ] || [ -z "$HOSTED_ZONE_ID" ]; then
                   echo "Failed to get hosted zone ID for '${DNSHostedZoneName}'"
                   exit 1
@@ -588,7 +850,7 @@ Resources:
                 EOF
 
                 if [ -n "$PUBLIC_IPV4" ]; then
-                
+
                 read -r -d '' RECORDSET << EOF
                 $RECORDSET
                     {
@@ -603,14 +865,14 @@ Resources:
                 EOF
 
                 fi
-                
-                
+
+
                 if [ -n "$PUBLIC_IPV6" ]; then
-                
+
                   if [ -n "$PUBLIC_IPV4" ]; then
                     RECORDSET="$RECORDSET,"
                   fi
-                
+
                 read -r -d '' RECORDSET << EOF
                 $RECORDSET
                     {
@@ -624,13 +886,13 @@ Resources:
                     }
                 EOF
                 fi
-                
+
                 read -r -d '' RECORDSET << EOF
                 $RECORDSET
                   ]
                 }
                 EOF
-                
+
                 echo "$RECORDSET"
                 aws route53 change-resource-record-sets --hosted-zone-id $HOSTED_ZONE_ID --change-batch "$RECORDSET"
 
@@ -640,7 +902,7 @@ Resources:
                 Description=Route 53 DNS A record updater
                 After=network-online.target firewalld.service
                 Wants=network-online.target
-                
+
                 [Service]
                 ExecStart=/usr/local/bin/dns-updater
 
@@ -719,8 +981,8 @@ Resources:
                         choices=SMTP_REGIONS)
                     args = parser.parse_args()
                     print(calculate_key(args.secret, args.region))
-                
-                
+
+
                 if __name__ == '__main__':
                     main()
               owner: ec2-user
@@ -746,7 +1008,7 @@ Resources:
                 fi
             02_efs_dns:
               command: !Sub |
-                # Output EFS_DNS to /etc/environment               
+                # Output EFS_DNS to /etc/environment
                 if [ -n "${EFSDNS}" ]; then
                   echo "EFS Filesystem DNS: ${EFSDNS}"
                   echo "EFS_DNS=${EFSDNS}" >> /etc/environment
@@ -779,7 +1041,7 @@ Resources:
               docker:
                 enabled: "true"
                 ensureRunning: "true"
-  
+
         cron_setup:
           packages:
             yum:
@@ -800,7 +1062,7 @@ Resources:
 
         setupCfnHup:
           files:
-            '/etc/cfn/cfn-hup.conf':
+            "/etc/cfn/cfn-hup.conf":
               content: !Sub |
                 [main]
                 stack=${AWS::StackId}
@@ -810,14 +1072,14 @@ Resources:
               owner: root
               group: root
 
-            '/etc/cfn/hooks.d/amazon-cloudwatch-agent-auto-reloader.conf':
+            "/etc/cfn/hooks.d/cfn-auto-reloader.conf":
               content: !Sub |
                 [cfn-auto-reloader-hook]
                 triggers=post.update
                 path=Resources.EC2Instance.Metadata.AWS::CloudFormation::Init
                 action=/opt/aws/bin/cfn-init -v --stack ${AWS::StackId} --resource EC2Instance --region ${AWS::Region} --configsets default
                 runas=root
-              mode: '000400'
+              mode: "000400"
               owner: root
               group: root
 
@@ -828,7 +1090,7 @@ Resources:
                 ensureRunning: true
                 files:
                   - /etc/cfn/cfn-hup.conf
-                  - /etc/cfn/hooks.d/amazon-cloudwatch-agent-auto-reloader.conf
+                  - /etc/cfn/hooks.d/cfn-auto-reloader.conf
 
     Properties:
       InstanceType: !Ref InstanceType
@@ -848,19 +1110,19 @@ Resources:
       Tags:
         - Key: Name
           Value: !Ref Host
-      IamInstanceProfile: !Ref 'InstanceRoleProfile'
+      IamInstanceProfile: !Ref "InstanceRoleProfile"
       UserData:
         Fn::Base64: !Sub |
           #!/bin/bash -xe
           # Install latest cfn scripts
           yum -y install aws-cfn-bootstrap
-          
+
           # Install cloudwatch agent
           yum -y install amazon-cloudwatch-agent
-          
+
           # Execute required config set
           /opt/aws/bin/cfn-init -v --stack ${AWS::StackName} --resource EC2Instance --configsets default --region ${AWS::Region}
-          
+
           # All done so signal result
           /opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackId} --resource EC2Instance --region ${AWS::Region}
 
@@ -886,7 +1148,7 @@ Resources:
       AvailabilityZone: !GetAtt EC2Instance.AvailabilityZone
       Size: !Ref DataDiskSize
       VolumeType: gp3
-      SnapshotId: !If [SnapshotProvided, !Ref SnapshotId, !Ref 'AWS::NoValue']
+      SnapshotId: !If [SnapshotProvided, !Ref SnapshotId, !Ref "AWS::NoValue"]
       Tags:
         - Key: Name
           Value: !Sub ${Host}-data
@@ -900,9 +1162,9 @@ Resources:
     DependsOn: EBSDataVolume
     Properties:
       ExecutionRoleArn: !Ref DLMExecutionRoleArn
-      Description: !Join 
-        - ''
-        - - 'Docker Volumes from instance '
+      Description: !Join
+        - ""
+        - - "Docker Volumes from instance "
           - !Ref EC2Instance
       State: ENABLED
       PolicyDetails:
@@ -911,19 +1173,19 @@ Resources:
         TargetTags:
           - Key: Type
             Value: !Sub ${Host}-or-data-in-use
-        ResourceTypes: 
+        ResourceTypes:
           - VOLUME
         Schedules:
           - Name: Daily Backup
             CopyTags: true
             CreateRule:
-              CronExpression: 'cron(0 3 * * ? *)'
+              CronExpression: "cron(0 3 * * ? *)"
             RetainRule:
               Count: 7
           - Name: Weekly Backup
             CopyTags: true
             CreateRule:
-              CronExpression: 'cron(0 3 ? * MON *)'
+              CronExpression: "cron(0 3 ? * MON *)"
             RetainRule:
               Count: 4
       Tags:
@@ -1058,7 +1320,7 @@ Resources:
       Namespace: CWAgent
       MetricName: mem_used_percent
       Statistic: Average
-      Period: 600
+      Period: 900
       EvaluationPeriods: 3
       ComparisonOperator: GreaterThanThreshold
       Threshold: 90
@@ -1106,7 +1368,7 @@ Resources:
           ReturnData: false
       EvaluationPeriods: 3
       ComparisonOperator: GreaterThanThreshold
-      Threshold: 0
+      Threshold: 20
       AlarmActions:
         - !Ref SnsTopic
       OKActions:
@@ -1127,11 +1389,15 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Condition: MetricsEnabled
     Properties:
-      AlarmDescription: Attribute event anomaly
+      # A wider band and a longer window ride out short bursts and stop the alarm flapping when the rate sits near
+      # the band edge. A lasting step change (e.g. many devices added) still alarms until the model has adapted; to
+      # retrain sooner, exclude the time before the step from the detector's training (ExcludedTimeRanges)
+      AlarmDescription: Attribute event rate outside the expected band (4 standard deviations) for 3 of the last 4 15-minute periods
       ComparisonOperator: LessThanLowerOrGreaterThanUpperThreshold
-      EvaluationPeriods: 1
+      EvaluationPeriods: 4
+      DatapointsToAlarm: 3
       Metrics:
-        - Expression: ANOMALY_DETECTION_BAND(m1, 2)
+        - Expression: ANOMALY_DETECTION_BAND(m1, 4)
           Id: ad1
         - Id: m1
           MetricStat:
@@ -1141,11 +1407,317 @@ Resources:
               Dimensions:
                 - Name: InstanceName
                   Value: !Ref Host
-            Period: 300
+            Period: 900
             Stat: Average
       ThresholdMetricId: ad1
-      TreatMissingData: breaching
       AlarmActions:
         - !Ref SnsTopic
       OKActions:
         - !Ref SnsTopic
+
+  PostgreSQLConnectionsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: Available PostgreSQL connections less than 15% of limit for 15 minutes
+      Metrics:
+        - Id: e1
+          ReturnData: true
+          Expression: IF(m1 < (m1 + m2) * 0.15, 1, 0)
+        - Id: m1
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: CWAgent-Prometheus
+              MetricName: pg_connections_free
+              Dimensions:
+                - Name: InstanceName
+                  Value: !Ref Host
+            Period: 300
+            Stat: Average
+        - Id: m2
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: CWAgent-Prometheus
+              MetricName: pg_connections_used
+              Dimensions:
+                - Name: InstanceName
+                  Value: !Ref Host
+            Period: 300
+            Stat: Average
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+
+  LongRunningQueriesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: PostgreSQL queries running for longer than 30 seconds for 15 minutes
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_long_running_queries_count
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  CacheHitAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_cache_hit_percentage
+      Statistic: Average
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: LessThanOrEqualToThreshold
+      Threshold: 95
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  # Cache hit ratio of the uncompressed (rowstore) datapoint chunks over each hour, from the block hit/read counters
+  # (the CloudWatch agent publishes Prometheus counters as the change since the previous scrape). Periods without any
+  # reads produce no value. Two consecutive hours are required as a single hour's ratio is noisy.
+  UncompressedCacheHitRatioAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: Uncompressed datapoint chunk cache hit ratio at or below 95% for 2 hours
+      Metrics:
+        - Id: e1
+          ReturnData: true
+          Expression: IF((m1 + m2) > 0, 100 * m1 / (m1 + m2))
+        - Id: m1
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: CWAgent-Prometheus
+              MetricName: pg_datapoint_uncompressed_blks_hit_total
+              Dimensions:
+                - Name: InstanceName
+                  Value: !Ref Host
+            Period: 3600
+            Stat: Sum
+        - Id: m2
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: CWAgent-Prometheus
+              MetricName: pg_datapoint_uncompressed_blks_read_total
+              Dimensions:
+                - Name: InstanceName
+                  Value: !Ref Host
+            Period: 3600
+            Stat: Sum
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      ComparisonOperator: LessThanOrEqualToThreshold
+      Threshold: 95
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+
+  # Space still held by the rowstore of compressed datapoint chunks; normally ~0 (a few kB per chunk). Growth means
+  # late data not yet moved into the columnstore, or rows removed by DELETE leaving full size index files behind
+  # (REINDEX TABLE the affected chunks). The metric is computed and scraped daily.
+  CompressedRowstoreSizeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: Compressed datapoint chunks hold more than 100 MB in their rowstore (late data or unreleased index space)
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_datapoint_compressed_rowstore_size
+      Statistic: Maximum
+      Period: 86400
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 100
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  # The chunk being written is projected to outgrow shared_buffers; reduce OR_DATA_POINTS_CHUNK_INTERVAL_DAYS (or add
+  # memory). The metric is computed every 12 hours and scraped daily.
+  ChunkMemoryRatioAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_datapoint_chunk_memory_ratio
+      Statistic: Average
+      Period: 86400
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 1
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  ChunksNeedingCompressionAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_datapoint_chunks_needing_compression
+      Statistic: Average
+      Period: 86400
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  IndexBloatCountAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_index_bloat_count
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  DeadTupleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      # Dead tuples build up between autovacuum runs (which start at 20% dead by default), so only a table staying above
+      # the threshold for an hour indicates autovacuum is blocked or not keeping up
+      AlarmDescription: A table's dead tuples exceeded 30% for an hour (tables with fewer than 10,000 dead tuples report 0)
+      Metrics:
+        - Id: q1
+          Label: pg_dead_tuple_percent
+          ReturnData: true
+          Expression: !Sub SELECT AVG(pg_dead_tuple_percent) FROM SCHEMA("CWAgent-Prometheus", InstanceName, table_name) WHERE InstanceName = '${Host}' GROUP BY table_name ORDER BY AVG() DESC
+          Period: 300
+      EvaluationPeriods: 12
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 30
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+
+  TimescaleTotalFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      Namespace: CWAgent-Prometheus
+      MetricName: pg_timescale_job_total_failures_total
+      Statistic: Average
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+        - Name: job_id
+          Value: "1000"
+        - Name: proc_name
+          Value: "_timescaledb_functions.policy_compression"
+
+  ContainerMemoryUtilizationAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: Docker container memory (excluding page cache) exceeded 85% of container limit; see ContainerMemoryPercent for the container
+      Namespace: Custom/Docker
+      MetricName: MaxContainerMemoryPercent
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 5
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  ContainerOomKillAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: A process inside a Docker container was killed by the OOM killer
+      Namespace: Custom/Docker
+      MetricName: ContainerOomKills
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host
+
+  ContainerRestartAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: MetricsEnabled
+    Properties:
+      AlarmDescription: A Docker container restarted, e.g. its main process crashed or was killed by the OOM killer
+      Namespace: Custom/Docker
+      MetricName: ContainerRestarts
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref SnsTopic
+      OKActions:
+        - !Ref SnsTopic
+      Dimensions:
+        - Name: InstanceName
+          Value: !Ref Host

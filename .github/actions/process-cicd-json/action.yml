@@ -2,10 +2,10 @@ name: Process ci_cd.json file
 description: Processes the ci_cd.json file to determine artifact publishing tags and deployments
 
 inputs:
-  IS_MAIN_REPO:
-    description: Whether this is the main repository that builds the manager
+  IS_CORE_REPO:
+    description: Whether this is the core repository that builds the manager
   MANAGER_VERSION:
-    description: The manager version specified in the main repository
+    description: The manager version specified in the core repository
   IS_RELEASE:
     description: Whether this is a release
   VERSION:
@@ -35,7 +35,7 @@ runs:
         files: ".ci_cd/ci_cd.json"
 
     - name: Process ci_cd.json file
-      if: ${{ steps.check_cicd_json.outputs.files_exists == 'true' && (github.ref_type == 'tag' || (github.event_name != 'workflow_dispatch' && github.event_name != 'pull_request')) }}
+      if: ${{ steps.check_cicd_json.outputs.files_exists == 'true' && (github.ref_type == 'tag' || github.event_name != 'pull_request') }}
       id: ci-cd-output
       shell: python
       run: |
@@ -46,7 +46,7 @@ runs:
         refName = os.getenv('GITHUB_REF_NAME')
         refType = os.getenv('GITHUB_REF_TYPE')
         repoOwner = os.getenv('GITHUB_REPOSITORY_OWNER')
-        isMainRepo = os.getenv('IS_MAIN_REPO') == 'true'
+        isCoreRepo = os.getenv('IS_CORE_REPO') == 'true'
         isRelease = os.getenv('IS_RELEASE') == 'true'
         managerVersion = os.getenv('MANAGER_VERSION')
         version = os.getenv('VERSION')
@@ -54,30 +54,37 @@ runs:
         dockerPublishTags = None
         npmPublishTag = None
         deployEnvironment = None
-        eventConfig = ()
+        eventConfig = None
+        distributeConfig = None
 
         f = open(".ci_cd/ci_cd.json")
         data = json.load(f)
         f.close()
 
-        if isRelease:
-          eventName = "release"
-
         if data is not None and eventName in data:
           eventConfig = data[eventName]
 
-        if eventName == "push" and refType == "branch" and refName in eventConfig:
-          eventConfig = eventConfig[refName]
+        if eventName == "push" and refType == "branch" and isinstance(eventConfig, dict):
+          eventConfig = eventConfig.get(refName)
 
         if eventConfig is not None:
-          deploys = eventConfig['deploy'] if 'deploy' in eventConfig else None
-          if 'distribute' in eventConfig:
-            if 'docker' in eventConfig['distribute']:
-                dockerPublishTags = eventConfig['distribute']['docker']
-            if 'npm' in eventConfig['distribute']:
-                npmPublishTag = eventConfig['distribute']['npm']
+          deploys = eventConfig.get('deploy')
 
-        if isMainRepo and ((eventName == "release" and isRelease) or (eventName != "release" and not isRelease)):
+          if eventName == "workflow_dispatch" and isinstance(deploys, dict):
+            deploys = deploys["release"] if isRelease else deploys["snapshot"]
+
+          if eventName == "workflow_dispatch" and isRelease:
+            distributeConfig = data.get("release")
+          else:
+            distributeConfig = eventConfig
+
+          if distributeConfig is not None and 'distribute' in distributeConfig:
+            if 'docker' in distributeConfig['distribute']:
+              dockerPublishTags = distributeConfig['distribute']['docker']
+            if 'npm' in distributeConfig['distribute']:
+              npmPublishTag = distributeConfig['distribute']['npm']
+
+        if isCoreRepo:
 
           if dockerPublishTags is not None:
             dockerPublishTags = ",".join(map(lambda t: t.strip(), dockerPublishTags.split(",")))
@@ -111,17 +118,17 @@ runs:
               deployStr += deploy['environment']
             deployStr += ":"
             if 'managerTag' in deploy:
-              if isMainRepo:
+              if isCoreRepo:
                 deployStr += deploy['managerTag']
               else:
-                # Custom projects manager docker image must match the openremoteVersion from gradle.properties
+                # Custom projects manager docker image must match the openremote version from gradle/libs.versions.toml
                 deployStr += managerVersion
             else:
-              if isMainRepo:
+              if isCoreRepo:
                 os.system("echo 'Manager tag not specified so using commit SHA'")
                 deployStr += managerTagDefault
               else:
-                # Custom projects manager docker image must match the openremoteVersion from gradle.properties
+                # Custom projects manager docker image must match the openremote version from gradle/libs.versions.toml
                 deployStr += managerVersion
 
             deployStr += ";"
@@ -132,7 +139,7 @@ runs:
           print(f"Deployments to deploy: {deployStr}")
           os.system(f"echo 'deploys={deployStr}' >> $GITHUB_OUTPUT")
       env:
-        IS_MAIN_REPO: ${{ inputs.IS_MAIN_REPO }}
+        IS_CORE_REPO: ${{ inputs.IS_CORE_REPO }}
         MANAGER_VERSION: ${{ inputs.MANAGER_VERSION }}
         IS_RELEASE: ${{ inputs.IS_RELEASE }}
         VERSION: ${{ inputs.VERSION }}

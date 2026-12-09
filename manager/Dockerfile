@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi10/openjdk-21-runtime:1.24-5
+FROM registry.access.redhat.com/ubi10/openjdk-21-runtime:1.24-23
 
 # Add git commit label must be specified at build time using --build-arg GIT_COMMIT=dadadadadad
 ARG GIT_COMMIT=unknown
@@ -97,6 +97,12 @@ ENV OR_KEYCLOAK_PORT=${OR_KEYCLOAK_PORT}
 ARG OR_KEYCLOAK_GRANT_FILE=manager/keycloak-credentials.json
 ENV OR_KEYCLOAK_GRANT_FILE=${OR_KEYCLOAK_GRANT_FILE}
 
+ARG OR_KEYCLOAK_PUBLIC_URI=/auth
+ENV OR_KEYCLOAK_PUBLIC_URI=${OR_KEYCLOAK_PUBLIC_URI}
+
+ARG OR_KEYCLOAK_DISABLE_ISSUER_VALIDATION
+ENV OR_KEYCLOAK_DISABLE_ISSUER_VALIDATION=false
+
 ARG OR_APP_DOCROOT=/opt/web
 ENV OR_APP_DOCROOT=${OR_APP_DOCROOT}
 
@@ -136,6 +142,9 @@ ENV OR_IDENTITY_SESSION_MAX_MINUTES=${OR_IDENTITY_SESSION_MAX_MINUTES}
 ARG OR_IDENTITY_SESSION_OFFLINE_TIMEOUT_MINUTES=2628000
 ENV OR_IDENTITY_SESSION_OFFLINE_TIMEOUT_MINUTES=${OR_IDENTITY_SESSION_OFFLINE_TIMEOUT_MINUTES}
 
+ARG OR_KEYCLOAK_PUBLIC_URI=/auth
+ENV OR_KEYCLOAK_PUBLIC_URI=${OR_KEYCLOAK_PUBLIC_URI}
+
 ARG OR_ATTRIBUTE_EVENT_THREADS
 ENV OR_ATTRIBUTE_EVENT_THREADS=${OR_ATTRIBUTE_EVENT_THREADS}
 
@@ -145,11 +154,14 @@ ENV OR_STORAGE_DIR=${OR_STORAGE_DIR}
 ARG OR_GATEWAY_TUNNEL_LOCALHOST_REWRITE=172.17.0.1
 ENV OR_GATEWAY_TUNNEL_LOCALHOST_REWRITE=${OR_GATEWAY_TUNNEL_LOCALHOST_REWRITE}
 
-ARG JAVA_OPTS="-XX:InitialRAMPercentage=75.0 -XX:MaxRAMPercentage=75.0 \
+ARG JAVA_OPTS="-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=60.0 \
+    -Xss512k \
     -XX:NativeMemoryTracking=summary \
     -Xlog:all=warning:stdout:uptime,level,tags \
-    -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/storage/dump.hprof \
-    -XX:OnOutOfMemoryError=/heapdump-rename.sh"
+    -XX:+HeapDumpOnOutOfMemoryError \
+    -XX:HeapDumpPath=/storage/dump.hprof \
+    -XX:OnOutOfMemoryError=/heapdump-rename.sh \
+    -XX:+ExitOnOutOfMemoryError"
 ENV JAVA_OPTS=${JAVA_OPTS}
 
 ARG JAVA_OPTS_APPEND
@@ -165,9 +177,9 @@ RUN mkdir -p /storage/logs
 WORKDIR /opt/app
 
 ADD lib /opt/app/lib
+ADD opentelemetry /opt/opentelemetry
 ADD web /opt/web
 ADD map /opt/map
-ADD deployment /deployment
 
 EXPOSE 8080
 EXPOSE 1883

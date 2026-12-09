@@ -1,13 +1,13 @@
 {
   "extends": "../../tsconfig",
   "compilerOptions": {
-    "outDir": "./lib",
+    "tsBuildInfoFile": "./build/tsconfig.tsbuildinfo",
+    "outDir": "./build/lib",
     "rootDir": "src"
   },
-  "include": [
-    "./src"
-  ],
+  "include": ["./src"],
   "references": [
+    { "path": "../or-element" },
     { "path": "../core" },
     { "path": "../or-components" },
     { "path": "../or-mwc-components" },

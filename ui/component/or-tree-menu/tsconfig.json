@@ -1,17 +1,15 @@
 {
   "extends": "../../tsconfig",
   "compilerOptions": {
-    "outDir": "./lib",
+    "tsBuildInfoFile": "./build/tsconfig.tsbuildinfo",
+    "outDir": "./build/lib",
     "rootDir": "src"
   },
-  "include": [
-    "./src"
-  ],
+  "include": ["./src"],
   "references": [
+    { "path": "../or-element" },
     { "path": "../core" },
-    { "path": "../rest" },
-    { "path": "../model" },
-    { "path": "../or-mwc-components" },
-    { "path": "../or-translate" }
-]
+    { "path": "../or-translate" },
+    { "path": "../or-vaadin-components" }
+  ]
 }

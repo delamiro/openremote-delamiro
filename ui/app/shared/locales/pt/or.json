@@ -181,6 +181,7 @@
   "romanian": "Romeno",
   "spanish": "Espanhol",
   "ukrainian": "Ucraniano",
+  "czech": "Checo",
   "noRuleSelected": "Selecione uma regra à esquerda",
   "anyOfThisType": "Qualquer um deste tipo",
   "notification": "Notificação",
@@ -599,6 +600,9 @@
               },
               "writeValueFilters": {
                 "description": ""
+              },
+              "id": {
+                "label": ""
               }
             }
           }
@@ -624,6 +628,13 @@
                 "recurrence": {
                   "description": ""
                 }
+              }
+            }
+          },
+          "modbus": {
+            "ModbusAgentLink": {
+              "unitId": {
+                "label": ""
               }
             }
           }

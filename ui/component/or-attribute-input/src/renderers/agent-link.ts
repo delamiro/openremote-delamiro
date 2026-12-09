@@ -1,19 +1,37 @@
+/*
+ * Copyright 2026, OpenRemote Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 import manager, { OREvent } from "@openremote/core";
-import { Agent, AgentDescriptor, AssetModelUtil } from "@openremote/model";
-import { 
-    JsonFormsStateContext,
-    getTemplateWrapper,
-    JsonFormsRendererRegistryEntry,
-    RankedTester,
-    rankWith,
-    and,
-    ControlProps,
-    mapStateToControlProps,
-    mapDispatchToControlProps,
-    uiTypeIs,
-    formatIs
+import { type Agent, type AgentDescriptor, AssetModelUtil } from "@openremote/model";
+import {
+  type JsonFormsStateContext,
+  getTemplateWrapper,
+  type JsonFormsRendererRegistryEntry,
+  type RankedTester,
+  rankWith,
+  and,
+  type ControlProps,
+  mapStateToControlProps,
+  mapDispatchToControlProps,
+  uiTypeIs,
+  formatIs,
 } from "@openremote/or-json-forms";
-import { InputType, OrInputChangedEvent } from "@openremote/or-mwc-components/or-mwc-input";
+import { InputType, type OrInputChangedEvent } from "@openremote/or-mwc-components/or-mwc-input";
 import { html } from "lit";
 import "@openremote/or-mwc-components/or-mwc-input";
 import { i18next } from "@openremote/or-translate";
@@ -27,108 +45,129 @@ let agents: Agent[] | undefined;
 let loadingPromise: Promise<Agent[]> | undefined;
 let subscribed = false;
 const timeout = 2000;
+const changeListeners = new Set<() => void>();
 
-function loadAgents(): PromiseLike<Agent[]> {
-
-    if (agents) {
-        return Promise.resolve(agents);
-    }
-
-    if (loadingPromise) {
-        return loadingPromise;
-    }
-
-    if (!subscribed) {
-        manager.addListener((ev: OREvent) => {
-            switch (ev) {
-                case OREvent.DISPLAY_REALM_CHANGED:
-                    agents = undefined;
-                    loadingPromise = undefined;
-                    break;
-            }
-        });
-        
-        manager.events!.subscribeAssetEvents(undefined, false, (assetEvent) => {
-            if (assetEvent.asset && assetEvent.asset.type!.endsWith("Agent")) {
-                agents = undefined;
-                loadingPromise = undefined;
-            }
-        });
-
-        subscribed = true;
-    }
-
-    loadingPromise = manager.rest.api.AssetResource.queryAssets({
-        realm: {
-            name: manager.displayRealm
-        },
-        types: [
-            "Agent"
-        ],
-        select: {
-            attributes: []
-        }
-    })
-        .then(response => response.data as Agent[])
-        .then(agnts => {
-            agents = agnts;
-            return agnts;
-        });
-
-    return loadingPromise;
+/**
+ * Calls the listener whenever the agents of {@link loadAgents} may have changed, until the returned function is
+ * called. Agents are only watched once they have been loaded.
+ */
+export function addAgentsChangedListener(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
 }
 
-const agentIdTester: RankedTester = rankWith(
-    6,
-    and(uiTypeIs("Control"), formatIs("or-agent-id"))
-);
-const agentIdRenderer = (state: JsonFormsStateContext, props: ControlProps) => {
-    props = {
-        ...props,
-        ...mapStateToControlProps({jsonforms: {...state}}, props),
-        ...mapDispatchToControlProps(state.dispatch)
-    };
+function onAgentsChanged() {
+  agents = undefined;
+  loadingPromise = undefined;
+  changeListeners.forEach((listener) => listener());
+}
 
-    const onAgentChanged = (agent: Agent | undefined) => {
-        if (!agents) {
-            return;
-        }
+export function loadAgents(): PromiseLike<Agent[]> {
+  if (agents) {
+    return Promise.resolve(agents);
+  }
 
-        if (agent) {
-            const newAgentDescriptor = AssetModelUtil.getAssetDescriptor(agent.type) as AgentDescriptor;
-            if (newAgentDescriptor) {
-                props.handleChange("", {
-                    id: agent.id,
-                    type: newAgentDescriptor.agentLinkType,
-                });
-            }
-        }
-    };
+  if (loadingPromise) {
+    return loadingPromise;
+  }
 
-    const loadedTemplatePromise = loadAgents().then(agents => {
-
-        const options: [string, string][] = agents.map(agent => [agent.id!, agent.name + " (" + agent.id + ")"]);
-
-        return html`
-            <or-mwc-input .label="${i18next.t("agentId")}" required class="agent-id-picker" @or-mwc-input-changed="${(ev: OrInputChangedEvent) => onAgentChanged(agents.find((agent) => agent.id === ev.detail.value))}" type="${InputType.SELECT}" .value="${props.data}" .placeholder="${i18next.t("selectAgent")}" .options="${options}"></or-mwc-input>
-        `;
+  if (!subscribed) {
+    manager.addListener((ev: OREvent) => {
+      switch (ev) {
+        case OREvent.DISPLAY_REALM_CHANGED:
+          onAgentsChanged();
+          break;
+      }
     });
 
-    const template = html`
-        <style>
-            .agent-id-picker {
-                min-width: 300px;
-                max-width: 600px;
-                width: 100%;
-            }
-        </style>
-        ${until(loadedTemplatePromise, html`<or-mwc-input class="agent-id-picker" .type="${InputType.SELECT}"></or-mwc-input>`)}
-        `;
+    manager.events!.subscribeAssetEvents(undefined, false, (assetEvent) => {
+      if (assetEvent.asset && assetEvent.asset.type!.endsWith("Agent")) {
+        onAgentsChanged();
+      }
+    });
 
-    return getTemplateWrapper(template, undefined);
+    subscribed = true;
+  }
+
+  loadingPromise = manager.rest.api.AssetResource.queryAssets({
+    realm: {
+      name: manager.displayRealm,
+    },
+    types: ["Agent"],
+    select: {
+      attributes: [],
+    },
+  })
+    .then((response) => response.data as Agent[])
+    .then((agnts) => {
+      agents = agnts;
+      return agnts;
+    });
+
+  return loadingPromise;
+}
+
+/** The agents to pick from for an agent link, as value and label pairs. */
+export function getAgentOptions(agents: Agent[]): [string, string][] {
+  return agents.map((agent) => [agent.id!, agent.name + " (" + agent.id + ")"]);
+}
+
+const agentIdTester: RankedTester = rankWith(6, and(uiTypeIs("Control"), formatIs("or-agent-id")));
+const agentIdRenderer = (state: JsonFormsStateContext, props: ControlProps) => {
+  props = {
+    ...props,
+    ...mapStateToControlProps({ jsonforms: { ...state } }, props),
+    ...mapDispatchToControlProps(state.dispatch),
+  };
+
+  const onAgentChanged = (agent: Agent | undefined) => {
+    if (!agents) {
+      return;
+    }
+
+    if (agent) {
+      const newAgentDescriptor = AssetModelUtil.getAssetDescriptor(agent.type) as AgentDescriptor;
+      if (newAgentDescriptor) {
+        props.handleChange("", {
+          id: agent.id,
+          type: newAgentDescriptor.agentLinkType,
+        });
+      }
+    }
+  };
+
+  const loadedTemplatePromise = loadAgents().then((agents) => {
+    const options = getAgentOptions(agents);
+
+    return html`
+      <or-mwc-input
+        .label="${i18next.t("agentId")}"
+        required
+        class="agent-id-picker"
+        @or-mwc-input-changed="${(ev: OrInputChangedEvent) => onAgentChanged(agents.find((agent) => agent.id === ev.detail.value))}"
+        type="${InputType.SELECT}"
+        .value="${props.data}"
+        .placeholder="${i18next.t("selectAgent")}"
+        .options="${options}"
+      ></or-mwc-input>
+    `;
+  });
+
+  const template = html`
+    <style>
+      .agent-id-picker {
+        min-width: 300px;
+        max-width: 600px;
+        width: 100%;
+      }
+    </style>
+    ${until(loadedTemplatePromise, html`<or-mwc-input class="agent-id-picker" .type="${InputType.SELECT}"></or-mwc-input>`)}
+  `;
+
+  return getTemplateWrapper(template, undefined);
 };
 
 export const agentIdRendererRegistryEntry: JsonFormsRendererRegistryEntry = {
-    tester: agentIdTester,
-    renderer: agentIdRenderer
+  tester: agentIdTester,
+  renderer: agentIdRenderer,
 };

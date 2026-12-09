@@ -101,7 +101,7 @@
   "cancel": "Abbrechen",
   "discard": "Verwerfen",
   "createdOn": "Erstellt am:",
-  "createdOnWithDate": "Erstellt am: {{-date, LLLL}}",
+  "createdOnWithDate": "Erstellt am: {{-date, llll(weekday: long)}}",
   "updatedWithDate": "Aktualisiert am: {{-date, llll}}",
   "accessPublicRead": "Alle dürfen lesen",
   "type": "Typ",
@@ -197,6 +197,7 @@
   "romanian": "Rumänisch",
   "spanish": "Spanisch",
   "ukrainian": "Ukrainisch",
+  "czech": "Tschechisch",
   "noRuleSelected": "Bitte wählen Sie links eine Regel aus",
   "anyOfThisType": "Irgendeines von diesem Typ",
   "notification": "Benachrichtigung",
@@ -644,6 +645,9 @@
               },
               "writeValueFilters": {
                 "description": ""
+              },
+              "id": {
+                "label": ""
               }
             }
           }
@@ -669,6 +673,13 @@
                 "recurrence": {
                   "description": ""
                 }
+              }
+            }
+          },
+          "modbus": {
+            "ModbusAgentLink": {
+              "unitId": {
+                "label": ""
               }
             }
           }
